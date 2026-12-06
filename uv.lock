@@ -891,7 +891,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "click", specifier = ">=8.5.1" },
+    { name = "click", specifier = "==8.5.1" },
     { name = "ipykernel", specifier = "==7.4.0" },
     { name = "matplotlib", specifier = "==3.11.2" },
     { name = "nbclient", specifier = "==0.11.0" },
