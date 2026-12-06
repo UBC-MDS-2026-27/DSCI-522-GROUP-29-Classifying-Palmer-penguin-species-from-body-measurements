@@ -26,71 +26,6 @@ The question is predictive. Can bill length, bill depth, flipper length, and bod
 
 We do not use island as a predictor. Chinstrap Penguins in this table were observed only on Dream Island, and Gentoo Penguins only on Biscoe Island, so the island name nearly repeats the species label for two of the three classes. Adelie Penguins occur on all three islands. A model that saw the island would look more accurate without having learned the body measurements. We also leave out sex and year. Sex is missing for 11 birds, and year identifies the season of sampling rather than an aspect of the bird's body.
 
-```{python}
-# Each row is one adult penguin.
-# Target variable: species (Adelie, Chinstrap, or Gentoo). This is what we predict.
-# Features: bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g.
-# Unused columns: island (almost repeats species), sex (missing for 11 birds), year (sampling season, not body size).
-from pathlib import Path
-
-import matplotlib.pyplot as plt
-import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
-
-plt.rcParams.update({
-    "font.size": 12,
-    "axes.labelsize": 12,
-    "legend.fontsize": 11,
-    "figure.dpi": 120,
-})
-
-ROOT = Path.cwd()
-if not (ROOT / "pyproject.toml").exists() and (ROOT.parent / "pyproject.toml").exists():
-    ROOT = ROOT.parent
-
-# Same curated table as palmerpenguins::penguins in R. Licence: CC0.
-# Download from the original URL and save the untouched file in data/raw/.
-RAW_URL = (
-    "https://raw.githubusercontent.com/allisonhorst/"
-    "palmerpenguins/main/inst/extdata/penguins.csv"
-)
-# Predictors used by the classifier. Units are millimetres and grams.
-FEATURES = [
-    "bill_length_mm",      # bill length (mm)
-    "bill_depth_mm",       # bill depth (mm)
-    "flipper_length_mm",   # flipper length (mm)
-    "body_mass_g",         # body mass (g)
-]
-TARGET = "species"  # response: Adelie, Chinstrap, or Gentoo
-# Fixed seed so the train/test split is the same every time the report is rendered.
-RANDOM_STATE = 522
-SPECIES_ORDER = ["Adelie", "Chinstrap", "Gentoo"]
-SPECIES_COLOURS = {
-    "Adelie": "#E69F00",
-    "Chinstrap": "#CC79A7",
-    "Gentoo": "#009E73",
-}
-SPECIES_MARKERS = {
-    "Adelie": "o",       # circle
-    "Chinstrap": "s",    # square
-    "Gentoo": "^",       # triangle
-}
-
-raw_path = ROOT / "data" / "raw" / "penguins.csv"
-processed_dir = ROOT / "data" / "processed"
-raw_path.parent.mkdir(parents=True, exist_ok=True)
-processed_dir.mkdir(parents=True, exist_ok=True)
-
-# Save the downloaded file first. Later steps read this local copy and do not edit it.
-pd.read_csv(RAW_URL).to_csv(raw_path, index=False)
-penguins = pd.read_csv(raw_path)
-penguins.shape
-```
-
 ## Methods
 
 The response has three classes, and the predictors are numeric measurements on incompatible units: millimetres and grams. Multinomial logistic regression is a direct model for that situation. It estimates the probability of each species from a linear function of the predictors, then classifies the bird as the species with the highest probability (James, Witten, Hastie, and Tibshirani 2021). We use the implementation in scikit-learn (Pedregosa et al. 2011). Before fitting, each measurement is standardized to mean zero and standard deviation one, using the training birds only, so that body mass does not dominate the penalty term merely because it is recorded in grams.
@@ -99,179 +34,36 @@ The model has one chosen setting, the inverse penalty strength, usually called C
 
 The test set was created before any of these choices were inspected. We held out 25 percent of the 344 rows, stratified by species, with random seed 522. Missingness was inspected on the training rows only.
 
-```{python}
-# Split before any exploratory plot, row dropping, or model choice.
-# stratify keeps the species mix in the training and test sets close to the full table.
-# The target used for stratifying is species, not a feature.
-train_df, test_df = train_test_split(
-    penguins,
-    test_size=0.25,
-    random_state=RANDOM_STATE,
-    stratify=penguins[TARGET],
-)
-
-missing_labels = [
-    "Species",
-    "Island",
-    "Bill length (mm)",
-    "Bill depth (mm)",
-    "Flipper length (mm)",
-    "Body mass (g)",
-    "Sex",
-    "Year",
-]
-# Count missing values on the training rows only. The test set does not decide how we clean.
-missing = train_df.isna().sum().rename("Missing training rows").to_frame()
-missing.index = missing_labels
-missing
-```
-
 One training bird is missing all four measurements. That is too little information to support an imputation model, and a bird with no measurements cannot be classified from those measurements. We therefore drop any row with a missing measurement. The same rule is applied to the test set. Sex is also missing for some training birds, but sex is not a predictor, so those rows stay. The cleaned tables are written to `data/processed/`.
 
-```{python}
-# Drop a row if any feature is missing. Species itself has no missing values.
-# The rule is chosen from the training set and then applied unchanged to the test set.
-# Cleaned tables go to data/processed/. data/raw/ stays as downloaded.
-train_fit = train_df.dropna(subset=FEATURES).copy()
-test_fit = test_df.dropna(subset=FEATURES).copy()
-train_fit.to_csv(processed_dir / "penguins_train.csv", index=False)
-test_fit.to_csv(processed_dir / "penguins_test.csv", index=False)
-
-print(f"Training birds before dropping incomplete rows: {len(train_df)}")
-print(f"Test birds before dropping incomplete rows: {len(test_df)}")
-print(f"Training birds used: {len(train_fit)}")
-print(f"Test birds used: {len(test_fit)}")
-```
-
-Exploratory summaries and figures below use the cleaned training set only. The test set is not plotted and is not used to choose C.
+Exploratory summaries and figures below use the cleaned training set only. The test set is not plotted and is not used to choose C. The report reads the CSV and PNG files written by the scripts. It does not download the data, fit the model, or draw the figures itself.
 
 ```{python}
-# Training set only. Counts are of the target, species.
-# Means are of the four features: bill length, bill depth, flipper length, and body mass.
-counts = train_fit[TARGET].value_counts().reindex(SPECIES_ORDER)
-means = (
-    train_fit.groupby(TARGET, observed=True)[FEATURES]
-    .mean()
-    .reindex(SPECIES_ORDER)
-)
-training_summary = means.round(1)
-training_summary.insert(0, "Birds", counts.astype(int))
-training_summary = training_summary.reset_index()
-training_summary.columns = [
-    "Species",
-    "Birds",
-    "Bill length (mm)",
-    "Bill depth (mm)",
-    "Flipper length (mm)",
-    "Body mass (g)",
-]
-training_summary = training_summary.set_index("Species")
+import pandas as pd
+
+training_summary = pd.read_csv("../results/training_summary.csv")
 training_summary
 ```
 
 **Table 1.** Number of training birds of each species, and the mean of each body measurement.
 
-```{python}
-#| fig-width: 6
-#| fig-height: 4.2
-# Training-set count of the target variable. Chinstrap is the smallest class.
-figure, axis = plt.subplots()
-axis.bar(
-    counts.index,
-    counts.values,
-    color=[SPECIES_COLOURS[species] for species in counts.index],
-)
-axis.set_xlabel("Species")
-axis.set_ylabel("Number of penguins")
-axis.set_ylim(0, counts.max() * 1.2)
-figure.tight_layout()
-plt.show()
-```
+![Number of training birds of each species.](../results/species_counts.png)
 
 **Figure 1.** Number of training birds of each species. The Adelie group has the most birds, and the Chinstrap group has the least.
 
-```{python}
-#| fig-width: 6.5
-#| fig-height: 4.8
-# Training set only. Two features: bill length (mm) and bill depth (mm).
-# Colour and marker shape both show the target, species.
-figure, axis = plt.subplots()
-for species, group in train_fit.groupby(TARGET, observed=True):
-    axis.scatter(
-        group["bill_length_mm"],
-        group["bill_depth_mm"],
-        label=species,
-        c=SPECIES_COLOURS[species],
-        marker=SPECIES_MARKERS[species],
-        alpha=0.75,
-        s=36,
-        edgecolors="none",
-    )
-axis.set_xlabel("Bill length (mm)")
-axis.set_ylabel("Bill depth (mm)")
-axis.legend(title="Species")
-figure.tight_layout()
-plt.show()
-```
+![Bill length and bill depth in the training set.](../results/bill_length_vs_depth.png)
 
 **Figure 2.** Bill length and bill depth in the training set. Gentoo Penguins have shallower bills. Chinstrap Penguins have longer bills than Adelie Penguins.
 
-```{python}
-#| fig-width: 6.5
-#| fig-height: 4.8
-# Training set only. Two features: flipper length (mm) and body mass (g).
-# Colour and marker shape both show the target, species.
-figure, axis = plt.subplots()
-for species, group in train_fit.groupby(TARGET, observed=True):
-    axis.scatter(
-        group["flipper_length_mm"],
-        group["body_mass_g"],
-        label=species,
-        c=SPECIES_COLOURS[species],
-        marker=SPECIES_MARKERS[species],
-        alpha=0.75,
-        s=36,
-        edgecolors="none",
-    )
-axis.set_xlabel("Flipper length (mm)")
-axis.set_ylabel("Body mass (g)")
-axis.legend(title="Species")
-figure.tight_layout()
-plt.show()
-```
+![Flipper length and body mass in the training set.](../results/flipper_length_vs_mass.png)
 
 **Figure 3.** Flipper length and body mass in the training set. Gentoo Penguins are heavier and have longer flippers. Adelie and Chinstrap Penguins overlap on both axes.
 
 The classifier is a pipeline: standardize the four measurements, then fit an L2-penalized multinomial logistic regression. Cross-validation refits both steps inside every training fold, so the held-out fold does not contribute to the means and standard deviations used to standardize it. After C is selected, the pipeline is refit on the whole cleaned training set and applied once to the cleaned test set.
 
 ```{python}
-# Fit on the training features only. The target is species.
-# StandardScaler is inside the pipeline, so each cross-validation fold
-# computes its own means and standard deviations from that fold's training rows.
-# The score here is macro-F1 inside the training set, not the final test score.
-pipeline = Pipeline(
-    [
-        ("scale", StandardScaler()),
-        (
-            "model",
-            LogisticRegression(max_iter=5000, random_state=RANDOM_STATE),
-        ),
-    ]
-)
-search = GridSearchCV(
-    pipeline,
-    param_grid={"model__C": [0.01, 0.1, 1.0, 10.0, 100.0]},
-    scoring="f1_macro",
-    cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE),
-)
-search.fit(train_fit[FEATURES], train_fit[TARGET])
-
-cv_scores = pd.DataFrame(search.cv_results_)[
-    ["param_model__C", "mean_test_score", "std_test_score"]
-].sort_values("param_model__C")
-cv_scores.columns = ["Penalty setting C", "Mean macro-F1", "Standard deviation"]
-cv_scores = cv_scores.set_index("Penalty setting C")
-cv_scores.round(3)
+cv_scores = pd.read_csv("../results/cv_scores.csv")
+cv_scores
 ```
 
 **Table 2.** Mean macro-F1 from five-fold cross-validation on the training set. The penalty setting is chosen from this table, not from the test set.
@@ -281,52 +73,13 @@ cv_scores.round(3)
 The cross-validation in Table 2 selects C = 100, with a mean macro-F1 of 0.986. Values from 1 to 100 are close to one another. C = 0.01 is worse, so a very strong penalty removes useful differences among the measurements. Table 1 and Figures 2 and 3 show what those differences are. In the training set, Gentoo Penguins average about 5106 g and have flippers about 217 mm long, compared with about 3700 g and flippers near 190 to 196 mm for the other two species. Their bills are also shallower, about 15.0 mm against about 18.4 mm. Adelie and Chinstrap Penguins have similar bill depth and body mass, but Chinstrap bills are longer, about 48.9 mm against about 38.8 mm for Adelie.
 
 ```{python}
-# One prediction on the test features, after C has already been chosen.
-# predicted is the predicted species. test_fit[TARGET] is the observed species.
-predicted = search.predict(test_fit[FEATURES])
-test_metrics = pd.DataFrame(
-    {
-        "Value": [
-            accuracy_score(test_fit[TARGET], predicted),
-            f1_score(test_fit[TARGET], predicted, average="macro"),
-        ]
-    },
-    index=["Accuracy", "Macro-F1"],
-)
-test_metrics.round(3)
+test_metrics = pd.read_csv("../results/test_metrics.csv")
+test_metrics
 ```
 
 **Table 3.** Accuracy and macro-F1 on the cleaned test set of 85 penguins.
 
-```{python}
-#| fig-width: 5.6
-#| fig-height: 4.6
-# Rows are the observed target (species recorded in the field).
-# Columns are the predicted target. Counts off the diagonal are mistakes.
-matrix = confusion_matrix(
-    test_fit[TARGET],
-    predicted,
-    labels=SPECIES_ORDER,
-)
-figure, axis = plt.subplots()
-axis.imshow(matrix, cmap="Blues")
-axis.set_xticks(range(len(SPECIES_ORDER)), SPECIES_ORDER)
-axis.set_yticks(range(len(SPECIES_ORDER)), SPECIES_ORDER)
-axis.set_xlabel("Predicted species")
-axis.set_ylabel("Observed species")
-for row in range(matrix.shape[0]):
-    for column in range(matrix.shape[1]):
-        axis.text(
-            column,
-            row,
-            str(matrix[row, column]),
-            ha="center",
-            va="center",
-            color="black",
-        )
-figure.tight_layout()
-plt.show()
-```
+![Confusion matrix for the cleaned test set.](../results/confusion_matrix.png)
 
 **Figure 4.** Confusion matrix for the cleaned test set. Rows are the species recorded in the field, and columns are the species predicted by the model.
 
