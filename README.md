@@ -41,13 +41,47 @@ The container uses this key to let you log in. If you skip this step, Docker cre
 docker compose pull
 ```
 
-### 3. Render the report
+### 3. Download the data
+
+Run the following commands in order from the repository root. The download step requires an internet connection.
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/main/inst/extdata/penguins.csv --write-to data/raw/penguins.csv
+```
+
+### 4. Validate, clean, and split the data
+
+This script validates the data and saves cleaned training and test sets in `data/processed/`. The seed makes the split reproducible.
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/clean_split_data.py --raw-data data/raw/penguins.csv --data-to data/processed --seed 522
+```
+
+### 5. Generate exploratory results
+
+This script uses the training set to save exploratory figures and a summary table in `results/`.
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/eda.py --training-data data/processed/penguins_train.csv --results-to results
+```
+
+### 6. Fit and evaluate the model
+
+This script tunes the model using the training set, evaluates it on the test set, and saves the fitted model and evaluation results.
+
+```bash
+docker compose run --rm analysis-env uv run python scripts/fit_evaluate.py --training-data data/processed/penguins_train.csv --test-data data/processed/penguins_test.csv --results-to results --model-to results/models/penguin_classifier.pickle --seed 522
+```
+
+### 7. Render the report
+
+After running all four scripts, render the report:
 
 ```bash
 docker compose run --rm analysis-env uv run quarto render analysis/penguin-species-classification.qmd
 ```
 
-Rendering runs the analysis from data download through the test evaluation, so it needs an internet connection. It rewrites the files in `data/raw/` and `data/processed/`. The rendered report is written to `analysis/penguin-species-classification.html`. Because of `--rm`, the container is removed by itself when the render finishes, so there is nothing to stop afterwards.
+Rendering reads the saved tables and figures and writes `analysis/penguin-species-classification.html`. Open that file in a browser to view the report. Each command uses `--rm`, so its container is removed automatically when the command finishes.
 
 ## Contributing
 
