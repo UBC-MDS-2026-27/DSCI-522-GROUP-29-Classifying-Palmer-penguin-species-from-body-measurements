@@ -1,9 +1,9 @@
 [project]
 name = "penguin-species-classification"
-version = "0.0.1"
+version = "3.0.0"
 description = "DSCI 522: Classifying Palmer penguin species from body measurements"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = "==3.12.*"
 dependencies = [
     "click==8.5.1",
     "ipykernel==7.4.0",
