@@ -1,5 +1,5 @@
 # Run the whole analysis and publish the report.
-.PHONY: all clean publish
+.PHONY: all clean publish tests
 
 all: publish
 
@@ -12,7 +12,7 @@ data/processed/penguins_train.csv data/processed/penguins_test.csv &: data/raw/p
 	uv run python scripts/clean_split_data.py --raw-data data/raw/penguins.csv --data-to data/processed --seed 522
 
 # Training-set summary and exploratory figures.
-results/training_summary.csv results/species_counts.png results/bill_length_vs_depth.png results/flipper_length_vs_mass.png &: data/processed/penguins_train.csv scripts/eda.py
+results/training_summary.csv results/species_counts.png results/bill_length_vs_depth.png results/flipper_length_vs_mass.png &: data/processed/penguins_train.csv scripts/eda.py src/training_summary.py
 	uv run python scripts/eda.py --training-data data/processed/penguins_train.csv --results-to results
 
 # Cross-validation, test metrics, confusion matrix, and the fitted model.
@@ -40,3 +40,7 @@ clean:
 	rm -f results/models/penguin_classifier.pickle
 	rm -f analysis/penguin-species-classification.html
 	rm -rf analysis/penguin-species-classification_files
+
+# Run the function tests.
+tests:
+	uv run python -m pytest

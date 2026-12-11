@@ -60,6 +60,16 @@ docker compose run --rm analysis-env make clean
 docker compose run --rm analysis-env make all
 ```
 
+### 5. Run the tests
+
+The tests check the training-summary function used by `scripts/eda.py`. Run them from the repository root:
+
+```bash
+docker compose run --rm analysis-env uv run python -m pytest
+```
+
+`make tests` runs the same command inside the container.
+
 ## Contributing
 
 To change the analysis, add a package, or update the published report, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
