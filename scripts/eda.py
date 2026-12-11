@@ -1,9 +1,15 @@
 """Generates exploratory data analysis tables and figures from the training set."""
 
+import os
+import sys
 from pathlib import Path
+
 import click
 import matplotlib.pyplot as plt
 import pandas as pd
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.training_summary import training_summary
 
 plt.rcParams.update({
     "font.size": 12,
@@ -53,24 +59,9 @@ def main(training_data, results_to):
     train_fit = pd.read_csv(training_data)
 
     # Table 1: Training set summary (counts and feature means by species)
-    counts = train_fit[TARGET].value_counts().reindex(SPECIES_ORDER)
-    means = (
-        train_fit.groupby(TARGET, observed=True)[FEATURES]
-        .mean()
-        .reindex(SPECIES_ORDER)
-    )
-    training_summary = means.round(1)
-    training_summary.insert(0, "Birds", counts.astype(int))
-    training_summary = training_summary.reset_index()
-    training_summary.columns = [
-        "Species",
-        "Birds",
-        "Bill length (mm)",
-        "Bill depth (mm)",
-        "Flipper length (mm)",
-        "Body mass (g)",
-    ]
-    training_summary.to_csv(out_dir / "training_summary.csv", index=False)
+    summary = training_summary(train_fit, FEATURES, SPECIES_ORDER)
+    summary.to_csv(out_dir / "training_summary.csv", index=False)
+    counts = summary.set_index("Species")["Birds"]
 
     # Figure 1: Training-set count of the target variable
     fig1, ax1 = plt.subplots(figsize=(6, 4.2))
