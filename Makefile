@@ -8,7 +8,7 @@ data/raw/penguins.csv: scripts/download_data.py
 	uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/main/inst/extdata/penguins.csv --write-to data/raw/penguins.csv
 
 # Validate, split, and drop rows with a missing measurement.
-data/processed/penguins_train.csv data/processed/penguins_test.csv &: data/raw/penguins.csv scripts/clean_split_data.py
+data/processed/penguins_train.csv data/processed/penguins_test.csv &: data/raw/penguins.csv scripts/clean_split_data.py src/clean_and_split.py
 	uv run python scripts/clean_split_data.py --raw-data data/raw/penguins.csv --data-to data/processed --seed 522
 
 # Training-set summary and exploratory figures.
