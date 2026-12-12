@@ -41,47 +41,34 @@ The container uses this key to let you log in. If you skip this step, Docker cre
 docker compose pull
 ```
 
-### 3. Download the data
+### 3. Run the analysis
 
-Run the following commands in order from the repository root. The download step requires an internet connection.
-
-```bash
-docker compose run --rm analysis-env uv run python scripts/download_data.py --url https://raw.githubusercontent.com/allisonhorst/palmerpenguins/main/inst/extdata/penguins.csv --write-to data/raw/penguins.csv
-```
-
-### 4. Validate, clean, and split the data
-
-This script validates the data and saves cleaned training and test sets in `data/processed/`. The seed makes the split reproducible.
+The `Makefile` runs every script, renders the report, and copies it to `docs/index.html`. Downloading the data needs an internet connection.
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/clean_split_data.py --raw-data data/raw/penguins.csv --data-to data/processed --seed 522
+docker compose run --rm analysis-env make all
 ```
 
-### 5. Generate exploratory results
+Run `make all` again and it does nothing when the inputs are unchanged. Because of `--rm`, the container is removed when the command finishes. Open `analysis/penguin-species-classification.html` in a browser to view the report. The same file is copied to `docs/index.html`.
 
-This script uses the training set to save exploratory figures and a summary table in `results/`.
+### 4. Start again from scratch
+
+`make clean` deletes the generated data, figures, model, and rendered report. It leaves `docs/` in place, because GitHub Pages serves the report from there.
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/eda.py --training-data data/processed/penguins_train.csv --results-to results
+docker compose run --rm analysis-env make clean
+docker compose run --rm analysis-env make all
 ```
 
-### 6. Fit and evaluate the model
+### 5. Run the tests
 
-This script tunes the model using the training set, evaluates it on the test set, and saves the fitted model and evaluation results.
+The tests check the training-summary function used by `scripts/eda.py`. Run them from the repository root:
 
 ```bash
-docker compose run --rm analysis-env uv run python scripts/fit_evaluate.py --training-data data/processed/penguins_train.csv --test-data data/processed/penguins_test.csv --results-to results --model-to results/models/penguin_classifier.pickle --seed 522
+docker compose run --rm analysis-env uv run python -m pytest
 ```
 
-### 7. Render the report
-
-After running all four scripts, render the report:
-
-```bash
-docker compose run --rm analysis-env uv run quarto render analysis/penguin-species-classification.qmd
-```
-
-Rendering reads the saved tables and figures and writes `analysis/penguin-species-classification.html`. Open that file in a browser to view the report. Each command uses `--rm`, so its container is removed automatically when the command finishes.
+`make tests` runs the same command inside the container.
 
 ## Contributing
 
