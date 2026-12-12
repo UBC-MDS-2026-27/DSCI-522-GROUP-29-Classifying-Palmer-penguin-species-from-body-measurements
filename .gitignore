@@ -227,3 +227,6 @@ __marimo__/
 **/.quarto/
 private/
 **/*.quarto_ipynb
+
+# Quarto writes the rendered report here. GitHub Pages uses docs/index.html.
+analysis/*.html
