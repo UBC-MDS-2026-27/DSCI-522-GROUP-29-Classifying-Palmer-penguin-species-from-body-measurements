@@ -4,11 +4,13 @@ author:
   - "Ariana Cruz-Montgomery"
   - "Taishi Huang"
   - "Zaakeer Ahmad"
+date: today
 format:
   html:
     embed-resources: true
+    toc: true
 execute:
-  echo: true
+  echo: false
 jupyter: python3
 ---
 
