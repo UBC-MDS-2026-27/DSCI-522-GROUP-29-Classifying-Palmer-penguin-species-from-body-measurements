@@ -230,3 +230,5 @@ private/
 
 # Quarto writes the rendered report here. GitHub Pages uses docs/index.html.
 analysis/*.html
+
+desktop.ini

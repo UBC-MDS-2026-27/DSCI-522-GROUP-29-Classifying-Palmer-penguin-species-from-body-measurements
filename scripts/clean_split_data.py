@@ -1,12 +1,15 @@
 """Cleans the raw Palmer penguins dataset and splits it into train and test sets."""
 
 import os
+import sys
 from pathlib import Path
 
 import click
 import pandas as pd
 import pointblank as pb
-from sklearn.model_selection import train_test_split
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.clean_and_split import clean_and_split
 
 FEATURES = [
     "bill_length_mm",
@@ -175,15 +178,8 @@ def main(raw_data, data_to, seed):
     penguins = pd.read_csv(raw_data)
     _validate_raw(penguins)
 
-    train_df, test_df = train_test_split(
-        penguins,
-        test_size=0.25,
-        random_state=seed,
-        stratify=penguins[TARGET],
-    )
+    train_fit, test_fit = clean_and_split(penguins, FEATURES, target=TARGET, seed=seed)
 
-    train_fit = train_df.dropna(subset=FEATURES).copy()
-    test_fit = test_df.dropna(subset=FEATURES).copy()
     _validate_training(train_fit)
 
     processed_dir = Path(data_to)
