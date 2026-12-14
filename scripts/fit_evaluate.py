@@ -91,6 +91,37 @@ def main(training_data, test_data, results_to, model_to, seed):
     )
     search.fit(train_fit[FEATURES], train_fit[TARGET])
 
+    fitted_model = search.best_estimator_.named_steps["model"]
+    coefficients = pd.DataFrame(
+        fitted_model.coef_.T,
+        index=FEATURES,
+        columns=fitted_model.classes_,
+    )
+    coefficients.index.name = "Measurement"
+    coefficients.to_csv(out_dir / "model_coefficients.csv")
+
+    feature_labels = {
+        "bill_length_mm": "Bill length",
+        "bill_depth_mm": "Bill depth",
+        "flipper_length_mm": "Flipper length",
+        "body_mass_g": "Body mass",
+    }
+
+    ax = coefficients.rename(index=feature_labels).plot.barh(
+        figsize=(8, 5),
+        color=["#E69F00", "#CC79A7", "#009E73"],
+    )
+    ax.axvline(0, color="black", linewidth=0.8)
+    ax.set_xlabel("Coefficient per training standard deviation")
+    ax.set_ylabel("Body measurement")
+    ax.legend(title="Species")
+    ax.invert_yaxis()
+
+    fig = ax.get_figure()
+    fig.tight_layout()
+    fig.savefig(out_dir / "model_coefficients.png")
+    plt.close(fig)
+
     # Save fitted model
     with open(model_path, "wb") as f:
         pickle.dump(search, f)
