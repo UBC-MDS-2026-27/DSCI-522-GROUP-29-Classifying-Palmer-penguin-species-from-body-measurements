@@ -20,7 +20,7 @@ results/cv_scores.csv results/test_metrics.csv results/confusion_matrix.png resu
 	uv run python scripts/fit_evaluate.py --training-data data/processed/penguins_train.csv --test-data data/processed/penguins_test.csv --results-to results --model-to results/models/penguin_classifier.pickle --seed 522
 
 # Render the report from the saved tables and figures.
-analysis/penguin-species-classification.html: analysis/penguin-species-classification.qmd results/training_summary.csv results/cv_scores.csv results/test_metrics.csv results/species_counts.png results/bill_length_vs_depth.png results/flipper_length_vs_mass.png results/confusion_matrix.png results/model_coefficients.png results/year_validation.csv
+analysis/penguin-species-classification.html: analysis/penguin-species-classification.qmd analysis/references.bib results/training_summary.csv results/cv_scores.csv results/test_metrics.csv results/species_counts.png results/bill_length_vs_depth.png results/flipper_length_vs_mass.png results/confusion_matrix.png results/model_coefficients.png results/year_validation.csv
 	uv run quarto render analysis/penguin-species-classification.qmd
 
 # Copy the rendered report to the GitHub Pages file.
