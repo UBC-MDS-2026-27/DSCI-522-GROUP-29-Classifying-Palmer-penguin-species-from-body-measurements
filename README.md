@@ -62,7 +62,7 @@ docker compose run --rm analysis-env make all
 
 ### 5. Run the tests
 
-The tests check the training-summary function used by `scripts/eda.py`. Run them from the repository root:
+The functions in src/ that the scripts use are tested with pytest.  Run them from the repository root:
 
 ```bash
 docker compose run --rm analysis-env uv run python -m pytest
@@ -77,7 +77,7 @@ To change the analysis, add a package, or update the published report, see [`CON
 ## Dependencies
 
 - [Docker](https://www.docker.com/)
-- The image is built from the [`Dockerfile`](Dockerfile) in this repository. It installs Quarto, uv, and Python with the packages listed in [`pyproject.toml`](pyproject.toml). Exact versions are locked in [`uv.lock`](uv.lock).
+- The image is built from the [`Dockerfile`](Dockerfile) in this repository. It installs Quarto, GNU Make, uv, and Python with the packages listed in [`pyproject.toml`](pyproject.toml). Exact versions are locked in [`uv.lock`](uv.lock).
 
 ## Licenses
 
