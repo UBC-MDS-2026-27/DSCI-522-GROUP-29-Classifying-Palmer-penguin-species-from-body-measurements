@@ -10,4 +10,3 @@
 - **Peer review (Gabriella):** added supplementary nested leave-one-year-out validation using only the training set, reported results by year, and explained the limitations. Updated the Makefile to generate and clean the new output. ([review comment](https://github.com/UBC-MDS-2026-27/data-analysis-review-2026/issues/38#issuecomment-7566327943))
 - **TA, Milestone 1:** updated Code of Conduct as per feedback ([#51](https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-29-Classifying-Palmer-penguin-species-from-body-measurements/issues/51))
 - **TA, Milestone 1:** updated Contributing as per feedback ([#51](https://github.com/UBC-MDS-2026-27/DSCI-522-GROUP-29-Classifying-Palmer-penguin-species-from-body-measurements/issues/51))
-- **Milestone 4 report polish:** added BibTeX citations, automatic figure and table numbering, cross-references, and inline calculations for reported counts and results.
