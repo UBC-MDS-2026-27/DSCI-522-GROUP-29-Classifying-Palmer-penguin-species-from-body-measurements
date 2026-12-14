@@ -1,3 +1,5 @@
 Metric,Value
 Accuracy,1.0
 Macro-F1,1.0
+Accuracy 95% CI lower,0.957
+Accuracy 95% CI upper,1.0

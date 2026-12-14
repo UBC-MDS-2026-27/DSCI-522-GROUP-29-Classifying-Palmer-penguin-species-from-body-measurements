@@ -94,16 +94,26 @@ The cross-validation in Table 2 selects C = 100, with a mean macro-F1 of 0.986. 
 
 ```{python}
 test_metrics = pd.read_csv("../results/test_metrics.csv")
+
+accuracy_ci_lower = test_metrics.loc[
+    test_metrics["Metric"] == "Accuracy 95% CI lower", "Value"
+].iloc[0]
+accuracy_ci_upper = test_metrics.loc[
+    test_metrics["Metric"] == "Accuracy 95% CI upper", "Value"
+].iloc[0]
+
 test_metrics
 ```
 
-**Table 3.** Accuracy and macro-F1 on the cleaned test set of 85 penguins.
+**Table 3.** Accuracy, macro-F1, and the 95% Wilson confidence interval for accuracy on the cleaned test set of 85 penguins.
 
 ![Confusion matrix for the cleaned test set.](../results/confusion_matrix.png)
 
 **Figure 4.** Confusion matrix for the cleaned test set. Rows are the species recorded in the field, and columns are the species predicted by the model.
 
 Table 3 and Figure 4 agree. All 37 Adelie, all 17 Chinstrap, and all 31 Gentoo Penguins in the cleaned test set were classified as the species recorded by the field team. Accuracy is 1.00 and macro-F1 is 1.00. No off-diagonal cell in Figure 4 contains a bird.
+
+The 95% Wilson confidence interval for test accuracy is `{python} f"{accuracy_ci_lower:.3f}"` to `{python} f"{accuracy_ci_upper:.3f}"`. Despite the perfect score on these 85 birds, accuracy on new observations may be lower. This interval assumes independent observations with a common probability of correct classification; it does not account for clustering by colony or breeding year, or guarantee performance in other populations.
 
 ## Discussion
 
