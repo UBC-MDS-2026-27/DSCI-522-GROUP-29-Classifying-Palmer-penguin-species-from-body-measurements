@@ -109,7 +109,7 @@ def main(training_data, test_data, results_to, model_to, seed):
 
     ax = coefficients.rename(index=feature_labels).plot.barh(
         figsize=(8, 5),
-        color=["#0072B2", "#D55E00", "#009E73"],
+        color=["#E69F00", "#CC79A7", "#009E73"],
     )
     ax.axvline(0, color="black", linewidth=0.8)
     ax.set_xlabel("Coefficient per training standard deviation")
