@@ -11,6 +11,9 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from math import sqrt
+from statistics import NormalDist
+
 plt.rcParams.update({
     "font.size": 12,
     "axes.labelsize": 12,
@@ -101,12 +104,38 @@ def main(training_data, test_data, results_to, model_to, seed):
 
     # Table 3: Final test-set evaluation metrics
     predicted = search.predict(test_fit[FEATURES])
+
+    n_test = len(test_fit)
+    test_accuracy = accuracy_score(test_fit[TARGET], predicted)
+    z = NormalDist().inv_cdf(0.975)
+
+    denominator = 1 + z**2 / n_test
+    center = (test_accuracy + z**2 / (2 * n_test)) / denominator
+    margin = (
+        z
+        * sqrt(
+            test_accuracy * (1 - test_accuracy) / n_test
+            + z**2 / (4 * n_test**2)
+        )
+        / denominator
+    )
+
+    accuracy_ci_lower = max(0.0, center - margin)
+    accuracy_ci_upper = min(1.0, center + margin)
+
     test_metrics = pd.DataFrame(
         {
-            "Metric": ["Accuracy", "Macro-F1"],
+            "Metric": [
+                "Accuracy",
+                "Macro-F1",
+                "Accuracy 95% CI lower",
+                "Accuracy 95% CI upper"
+            ],
             "Value": [
                 accuracy_score(test_fit[TARGET], predicted),
                 f1_score(test_fit[TARGET], predicted, average="macro"),
+                accuracy_ci_lower,
+                accuracy_ci_upper
             ],
         }
     )
