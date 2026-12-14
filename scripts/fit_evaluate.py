@@ -1,6 +1,8 @@
 """Tunes and fits a multinomial logistic regression model and evaluates it on test data."""
 
+import os
 import pickle
+import sys
 from pathlib import Path
 import click
 import matplotlib.pyplot as plt
@@ -11,8 +13,10 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, LeaveOneGroup
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from math import sqrt
-from statistics import NormalDist
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.accuracy_interval import accuracy_interval
+from src.classification_metrics import classification_metrics
+from src.coefficient_table import coefficient_table
 
 plt.rcParams.update({
     "font.size": 12,
@@ -92,12 +96,7 @@ def main(training_data, test_data, results_to, model_to, seed):
     search.fit(train_fit[FEATURES], train_fit[TARGET])
 
     fitted_model = search.best_estimator_.named_steps["model"]
-    coefficients = pd.DataFrame(
-        fitted_model.coef_.T,
-        index=FEATURES,
-        columns=fitted_model.classes_,
-    )
-    coefficients.index.name = "Measurement"
+    coefficients = coefficient_table(fitted_model, FEATURES)
     coefficients.to_csv(out_dir / "model_coefficients.csv")
 
     feature_labels = {
@@ -183,40 +182,16 @@ def main(training_data, test_data, results_to, model_to, seed):
     # Table 3: Final test-set evaluation metrics
     predicted = search.predict(test_fit[FEATURES])
 
-    n_test = len(test_fit)
-    test_accuracy = accuracy_score(test_fit[TARGET], predicted)
-    z = NormalDist().inv_cdf(0.975)
-
-    denominator = 1 + z**2 / n_test
-    center = (test_accuracy + z**2 / (2 * n_test)) / denominator
-    margin = (
-        z
-        * sqrt(
-            test_accuracy * (1 - test_accuracy) / n_test
-            + z**2 / (4 * n_test**2)
-        )
-        / denominator
-    )
-
-    accuracy_ci_lower = max(0.0, center - margin)
-    accuracy_ci_upper = min(1.0, center + margin)
-
-    test_metrics = pd.DataFrame(
+    test_metrics = classification_metrics(test_fit[TARGET], predicted)
+    n_correct = int((test_fit[TARGET].to_numpy() == predicted).sum())
+    accuracy_ci_lower, accuracy_ci_upper = accuracy_interval(n_correct, len(test_fit))
+    interval_rows = pd.DataFrame(
         {
-            "Metric": [
-                "Accuracy",
-                "Macro-F1",
-                "Accuracy 95% CI lower",
-                "Accuracy 95% CI upper"
-            ],
-            "Value": [
-                accuracy_score(test_fit[TARGET], predicted),
-                f1_score(test_fit[TARGET], predicted, average="macro"),
-                accuracy_ci_lower,
-                accuracy_ci_upper
-            ],
+            "Metric": ["Accuracy 95% CI lower", "Accuracy 95% CI upper"],
+            "Value": [accuracy_ci_lower, accuracy_ci_upper],
         }
     )
+    test_metrics = pd.concat([test_metrics, interval_rows], ignore_index=True)
     test_metrics.round(3).to_csv(out_dir / "test_metrics.csv", index=False)
 
     # Figure 4: Confusion matrix on the cleaned test set

@@ -16,7 +16,7 @@ results/training_summary.csv results/species_counts.png results/bill_length_vs_d
 	uv run python scripts/eda.py --training-data data/processed/penguins_train.csv --results-to results
 
 # Cross-validation, test metrics, confusion matrix, and the fitted model.
-results/cv_scores.csv results/test_metrics.csv results/confusion_matrix.png results/models/penguin_classifier.pickle results/model_coefficients.csv results/model_coefficients.png results/year_validation.csv &: data/processed/penguins_train.csv data/processed/penguins_test.csv scripts/fit_evaluate.py
+results/cv_scores.csv results/test_metrics.csv results/confusion_matrix.png results/models/penguin_classifier.pickle results/model_coefficients.csv results/model_coefficients.png results/year_validation.csv &: data/processed/penguins_train.csv data/processed/penguins_test.csv scripts/fit_evaluate.py src/accuracy_interval.py src/classification_metrics.py src/coefficient_table.py
 	uv run python scripts/fit_evaluate.py --training-data data/processed/penguins_train.csv --test-data data/processed/penguins_test.csv --results-to results --model-to results/models/penguin_classifier.pickle --seed 522
 
 # Render the report from the saved tables and figures.
