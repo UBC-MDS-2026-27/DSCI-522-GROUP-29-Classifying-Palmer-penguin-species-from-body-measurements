@@ -115,6 +115,12 @@ Table 3 and Figure 4 agree. All 37 Adelie, all 17 Chinstrap, and all 31 Gentoo P
 
 The 95% Wilson confidence interval for test accuracy is `{python} f"{accuracy_ci_lower:.3f}"` to `{python} f"{accuracy_ci_upper:.3f}"`. Despite the perfect score on these 85 birds, accuracy on new observations may be lower. This interval assumes independent observations with a common probability of correct classification; it does not account for clustering by colony or breeding year, or guarantee performance in other populations.
 
+![Standardized logistic regression coefficients by species.](../results/model_coefficients.png)
+
+**Figure 5.** Coefficients from the selected multinomial logistic regression, fitted on the cleaned training set. Each coefficient corresponds to a one-standard-deviation increase in a measurement, holding the other measurements fixed.
+
+Bill length shows the largest coefficient contrast between Adelie and Chinstrap: longer bills favour Chinstrap over Adelie. Shallower bills and longer flippers favour Gentoo over both other species. These patterns describe the fitted model's conditional associations, rather than causal effects. For a comparison between two species, the difference between their coefficients gives the change in log-odds per standard deviation. Because the measurements are correlated and the model is regularized, coefficient magnitudes should not be treated as a definitive ranking of feature importance.
+
 ## Discussion
 
 The measurements do answer the question in this sample. A penguin with a long, shallow bill, a long flipper, and a high body mass is classified as Gentoo. Between the two smaller species, a longer bill points to Chinstrap and a shorter bill points to Adelie. That reading matches the training means in Table 1 and the separation in Figures 2 and 3, and it is the pattern we expected from the way these species are usually described.
