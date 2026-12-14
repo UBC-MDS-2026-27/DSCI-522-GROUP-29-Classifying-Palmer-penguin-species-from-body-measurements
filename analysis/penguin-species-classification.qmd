@@ -5,6 +5,7 @@ author:
   - "Taishi Huang"
   - "Zaakeer Ahmad"
 date: today
+bibliography: references.bib
 format:
   html:
     embed-resources: true
@@ -29,6 +30,28 @@ n_test = len(test_df)
 test_acc = f"{test_metrics.loc[test_metrics['Metric'] == 'Accuracy', 'Value'].iloc[0]:.2f}"
 test_f1 = f"{test_metrics.loc[test_metrics['Metric'] == 'Macro-F1', 'Value'].iloc[0]:.2f}"
 best_cv_f1 = f"{cv_scores['Mean macro-F1'].max():.3f}"
+best_cv_row = cv_scores.loc[cv_scores["Mean macro-F1"].idxmax()]
+best_c = f"{best_cv_row['Penalty setting C']:g}"
+test_counts = test_df["species"].value_counts()
+
+majority_species = training_summary.loc[
+    training_summary["Birds"].idxmax(), "Species"
+]
+baseline_correct = int(test_counts.get(majority_species, 0))
+baseline_accuracy = baseline_correct / n_test
+baseline_macro_f1 = (
+    2 * baseline_correct / (n_test + baseline_correct)
+    / test_df["species"].nunique()
+)
+species_means = training_summary.set_index("Species")
+
+raw_df = pd.read_csv("../data/raw/penguins.csv")
+n_raw = len(raw_df)
+raw_counts = raw_df["species"].value_counts()
+n_missing_sex = int(raw_df["sex"].isna().sum())
+n_measured = n_train + n_test
+
+n_missing_measurements = n_raw - n_measured
 ```
 
 
@@ -40,59 +63,60 @@ We asked whether bill length, bill depth, flipper length, and body mass can iden
 
 Three penguin species in the genus *Pygoscelis* nest around Palmer Station, Antarctica: the Adelie Penguin, the Chinstrap Penguin, and the Gentoo Penguin. Field teams identify them by plumage and by the shape of the head, but museum specimens, photographs, and incomplete records sometimes preserve only a few size measurements. It is worth asking how far those measurements go. If they already separate the species, a simple statistical model is a useful check on data quality and a baseline for later ecological work. If they do not, observers need information the size measurements do not contain.
 
-Gorman, Williams, and Fraser (2014) measured foraging adults near Palmer Station from 2007 to 2009 as part of the Palmer Station Long Term Ecological Research program. Horst, Hill, and Gorman (2020) published a curated table of those measurements. We use that curated table. It is released under Creative Commons Zero (CC0), which allows the file to be stored in a public repository and reused. Each row is one adult penguin. The columns we use are species, bill length in millimetres, bill depth in millimetres, flipper length in millimetres, and body mass in grams. The file also records island, sex, and year. The table has 344 rows: 152 Adelie, 124 Gentoo, and 68 Chinstrap Penguins.
+@gorman2014 measured foraging adults near Palmer Station from 2007 to 2009 as part of the Palmer Station Long Term Ecological Research program. @horst2020 published a curated table of those measurements. We use that curated table. It is released under Creative Commons Zero (CC0), which allows the file to be stored in a public repository and reused. Each row is one adult penguin. The columns we use are species, bill length in millimetres, bill depth in millimetres, flipper length in millimetres, and body mass in grams. The file also records island, sex, and year. The table has `{python} n_raw` rows: `{python} int(raw_counts["Adelie"])` Adelie, `{python} int(raw_counts["Gentoo"])` Gentoo, and `{python} int(raw_counts["Chinstrap"])` Chinstrap Penguins.
 
-The question is predictive. Can bill length, bill depth, flipper length, and body mass classify a penguin into its species? The target is species. The question can be answered with this table because every row has a species label assigned by the original field study, together with the four measurements for all but two birds.
+The question is predictive. Can bill length, bill depth, flipper length, and body mass classify a penguin into its species? The target is species. The question can be answered with this table because every row has a species label assigned by the original field study, together with the four measurements for all but `{python} n_missing_measurements` birds.
 
-We do not use island as a predictor. Chinstrap Penguins in this table were observed only on Dream Island, and Gentoo Penguins only on Biscoe Island, so the island name nearly repeats the species label for two of the three classes. Adelie Penguins occur on all three islands. A model that saw the island would look more accurate without having learned the body measurements. We also leave out sex and year. Sex is missing for 11 birds, and year identifies the season of sampling rather than an aspect of the bird's body.
+We do not use island as a predictor. Chinstrap Penguins in this table were observed only on Dream Island, and Gentoo Penguins only on Biscoe Island, so the island name nearly repeats the species label for two of the three classes. Adelie Penguins occur on all three islands. A model that saw the island would look more accurate without having learned the body measurements. We also leave out sex and year. Sex is missing for 	`{python} n_missing_sex` birds, and year identifies the season of sampling rather than an aspect of the bird's body.
 
 ## Methods
 
-The response has three classes, and the predictors are numeric measurements on incompatible units: millimetres and grams. Multinomial logistic regression is a direct model for that situation. It estimates the probability of each species from a linear function of the predictors, then classifies the bird as the species with the highest probability (James, Witten, Hastie, and Tibshirani 2021). We use the implementation in scikit-learn (Pedregosa et al. 2011). Before fitting, each measurement is standardized to mean zero and standard deviation one, using the training birds only, so that body mass does not dominate the penalty term merely because it is recorded in grams.
+The response has three classes, and the predictors are numeric measurements on incompatible units: millimetres and grams. Multinomial logistic regression is a direct model for that situation. It estimates the probability of each species from a linear function of the predictors, then classifies the bird as the species with the highest probability [@james2021]. We use the implementation in scikit-learn [@pedregosa2011]. Before fitting, each measurement is standardized to mean zero and standard deviation one, using the training birds only, so that body mass does not dominate the penalty term merely because it is recorded in grams.
 
 The model has one chosen setting, the inverse penalty strength, usually called C. A larger C means a weaker penalty. We compared C values of 0.01, 0.1, 1, 10, and 100. The comparison used five-fold stratified cross-validation inside the training set and selected the value with the highest mean macro-F1. Macro-F1 is the F1 score computed separately for each species and then averaged, so the smallest class, Chinstrap, counts as much as the largest class, Adelie. Accuracy alone would mostly reflect the larger Adelie and Gentoo groups. We report accuracy as well, because it answers the plain question of how often the species label is right.
 
-The test set was created before any of these choices were inspected. We held out 25 percent of the 344 rows, stratified by species, with random seed 522. Missingness was inspected on the training rows only.
+The test set was created before any of these choices were inspected. We held out 25 percent of the `{python} n_raw` rows, stratified by species, with random seed 522. Missingness was inspected on the training rows only.
 
-One training bird is missing all four measurements. That is too little information to support an imputation model, and a bird with no measurements cannot be classified from those measurements. We therefore drop any row with a missing measurement. The same rule is applied to the test set. Sex is also missing for some training birds, but sex is not a predictor, so those rows stay. The cleaned tables are written to `data/processed/`.
+The training data include a bird with no recorded body measurements. That is too little information to support an imputation model, and a bird with no measurements cannot be classified from those measurements. We therefore drop any row with a missing measurement. The same rule is applied to the test set. Sex is also missing for some training birds, but sex is not a predictor, so those rows stay. The cleaned tables are written to `data/processed/`.
 
-Exploratory summaries and figures below use the cleaned training set only. The test set is not plotted and is not used to choose C. The report reads the CSV and PNG files written by the scripts. It does not download the data, fit the model, or draw the figures itself.
+Exploratory summaries and figures, including the species counts in @fig-species-counts, use the cleaned training set only. The test set is not plotted and is not used to choose C. The report reads the CSV and PNG files written by the scripts. It does not download the data, fit the model, or draw the figures itself.
 
 ```{python}
+#| label: tbl-training-summary
+#| tbl-cap: "Number of training birds of each species, and the mean of each body measurement."
+
 import pandas as pd
 
 training_summary = pd.read_csv("../results/training_summary.csv")
 training_summary
 ```
 
-**Table 1.** Number of training birds of each species, and the mean of each body measurement.
 
-![Number of training birds of each species.](../results/species_counts.png)
+![Number of training birds of each species. The Adelie group has the most birds, and the Chinstrap group has the least.](../results/species_counts.png){#fig-species-counts width=80%}
 
-**Figure 1.** Number of training birds of each species. The Adelie group has the most birds, and the Chinstrap group has the least.
+![Bill length and bill depth in the training set. Gentoo Penguins have shallower bills. Chinstrap Penguins have longer bills than Adelie Penguins.](../results/bill_length_vs_depth.png){#fig-bill-measurements width=80%}
 
-![Bill length and bill depth in the training set.](../results/bill_length_vs_depth.png)
-
-**Figure 2.** Bill length and bill depth in the training set. Gentoo Penguins have shallower bills. Chinstrap Penguins have longer bills than Adelie Penguins.
-
-![Flipper length and body mass in the training set.](../results/flipper_length_vs_mass.png)
-
-**Figure 3.** Flipper length and body mass in the training set. Gentoo Penguins are heavier and have longer flippers. Adelie and Chinstrap Penguins overlap on both axes.
+![Flipper length and body mass in the training set. Gentoo Penguins are heavier and have longer flippers. Adelie and Chinstrap Penguins overlap on both axes.](../results/flipper_length_vs_mass.png){#fig-flipper-mass width=80%}
 
 The classifier is a pipeline: standardize the four measurements, then fit an L2-penalized multinomial logistic regression. Cross-validation refits both steps inside every training fold, so the held-out fold does not contribute to the means and standard deviations used to standardize it. After C is selected, the pipeline is refit on the whole cleaned training set and applied once to the cleaned test set.
 
 ```{python}
+#| label: tbl-cv-scores
+#| tbl-cap: "Mean macro-F1 from five-fold cross-validation on the training set. The penalty setting is chosen from this table, not from the test set."
+
 cv_scores = pd.read_csv("../results/cv_scores.csv")
 cv_scores
 ```
 
-**Table 2.** Mean macro-F1 from five-fold cross-validation on the training set. The penalty setting is chosen from this table, not from the test set.
 
 ## Results
 
-The cross-validation in Table 2 selects C = 100, with a mean macro-F1 of 0.986. Values from 1 to 100 are close to one another. C = 0.01 is worse, so a very strong penalty removes useful differences among the measurements. Table 1 and Figures 2 and 3 show what those differences are. In the training set, Gentoo Penguins average about 5106 g and have flippers about 217 mm long, compared with about 3700 g and flippers near 190 to 196 mm for the other two species. Their bills are also shallower, about 15.0 mm against about 18.4 mm. Adelie and Chinstrap Penguins have similar bill depth and body mass, but Chinstrap bills are longer, about 48.9 mm against about 38.8 mm for Adelie.
+The cross-validation in @tbl-cv-scores selects C = `{python} best_c`, with a mean macro-F1 of `{python} best_cv_f1`. Values from 1 to 100 are close to one another. C = 0.01 is worse, so a very strong penalty removes useful differences among the measurements.	@tbl-training-summary and @fig-bill-measurements and @fig-flipper-mass show what those differences are. In the training set, Gentoo Penguins average about `{python} f"{species_means.loc['Gentoo', 'Body mass (g)']:.0f}"` g and have flippers about `{python} f"{species_means.loc['Gentoo', 'Flipper length (mm)']:.1f}"` mm long. They are heavier and have longer flippers than the other two species. Their bills are also shallower, averaging `{python} f"{species_means.loc['Gentoo', 'Bill depth (mm)']:.1f}"` mm. Adelie and Chinstrap Penguins have similar mean bill depth and body mass, but Chinstrap bills are longer: about `{python} f"{species_means.loc['Chinstrap', 'Bill length (mm)']:.1f}"` mm compared with `{python} f"{species_means.loc['Adelie', 'Bill length (mm)']:.1f}"` mm for Adelie.
 
 ```{python}
+#| label: tbl-test-metrics
+#| tbl-cap: "Accuracy, macro-F1, and the 95% Wilson confidence interval for accuracy on the cleaned test set."
+
 test_metrics = pd.read_csv("../results/test_metrics.csv")
 
 accuracy_ci_lower = test_metrics.loc[
@@ -105,51 +129,43 @@ accuracy_ci_upper = test_metrics.loc[
 test_metrics
 ```
 
-**Table 3.** Accuracy, macro-F1, and the 95% Wilson confidence interval for accuracy on the cleaned test set of 85 penguins.
 
-![Confusion matrix for the cleaned test set.](../results/confusion_matrix.png)
+![Confusion matrix for the cleaned test set. Rows are the species recorded in the field, and columns are the species predicted by the model.](../results/confusion_matrix.png){#fig-confusion-matrix width=80%}
 
-**Figure 4.** Confusion matrix for the cleaned test set. Rows are the species recorded in the field, and columns are the species predicted by the model.
+@tbl-test-metrics and @fig-confusion-matrix agree. All `{python} int(test_counts["Adelie"])` Adelie, all `{python} int(test_counts["Chinstrap"])` Chinstrap, and all `{python} int(test_counts["Gentoo"])` Gentoo Penguins in the cleaned test set were classified as the species recorded by the field team. Accuracy is `{python} test_acc` and macro-F1 is `{python} test_f1`. No off-diagonal cell in @fig-confusion-matrix contains a bird.
 
-Table 3 and Figure 4 agree. All 37 Adelie, all 17 Chinstrap, and all 31 Gentoo Penguins in the cleaned test set were classified as the species recorded by the field team. Accuracy is 1.00 and macro-F1 is 1.00. No off-diagonal cell in Figure 4 contains a bird.
+The 95% Wilson confidence interval for test accuracy is `{python} f"{accuracy_ci_lower:.3f}"` to `{python} f"{accuracy_ci_upper:.3f}"`. Despite the perfect score on these `{python} n_test` birds, accuracy on new observations may be lower. This interval assumes independent observations with a common probability of correct classification; it does not account for clustering by colony or breeding year, or guarantee performance in other populations.
 
-The 95% Wilson confidence interval for test accuracy is `{python} f"{accuracy_ci_lower:.3f}"` to `{python} f"{accuracy_ci_upper:.3f}"`. Despite the perfect score on these 85 birds, accuracy on new observations may be lower. This interval assumes independent observations with a common probability of correct classification; it does not account for clustering by colony or breeding year, or guarantee performance in other populations.
+![Coefficients from the selected multinomial logistic regression, fitted on the cleaned training set. Each coefficient corresponds to a one-standard-deviation increase in a measurement, holding the other measurements fixed.](../results/model_coefficients.png){#fig-model-coefficients width=80%}
 
-![Standardized logistic regression coefficients by species.](../results/model_coefficients.png)
-
-**Figure 5.** Coefficients from the selected multinomial logistic regression, fitted on the cleaned training set. Each coefficient corresponds to a one-standard-deviation increase in a measurement, holding the other measurements fixed.
-
-Bill length shows the largest coefficient contrast between Adelie and Chinstrap: longer bills favour Chinstrap over Adelie. Shallower bills and longer flippers favour Gentoo over both other species. These patterns describe the fitted model's conditional associations, rather than causal effects. For a comparison between two species, the difference between their coefficients gives the change in log-odds per standard deviation. Because the measurements are correlated and the model is regularized, coefficient magnitudes should not be treated as a definitive ranking of feature importance.
+@fig-model-coefficients shows that bill length has the largest coefficient contrast between Adelie and Chinstrap: longer bills favour Chinstrap over Adelie. Shallower bills and longer flippers favour Gentoo over both other species. These patterns describe the fitted model's conditional associations, rather than causal effects. For a comparison between two species, the difference between their coefficients gives the change in log-odds per standard deviation. Because the measurements are correlated and the model is regularized, coefficient magnitudes should not be treated as a definitive ranking of feature importance.
 
 As a supplementary check, we performed nested leave-one-year-out validation using only the cleaned training set. Each outer split held out one breeding year. Within the other two years, leave-one-year-out validation selected C, with scaling fitted separately inside each fold. The selected pipeline was then refitted on those two years and evaluated on the held-out year. The existing test set was not used in this check.
 
 ```{python}
+#| label: tbl-year-validation
+#| tbl-cap: "Supplementary nested leave-one-year-out validation on the cleaned training set."
+
 year_validation = pd.read_csv("../results/year_validation.csv")
 year_validation.round({"Accuracy": 3, "Macro-F1": 3})
 ```
 
-**Table 4.** Supplementary nested leave-one-year-out validation on the cleaned training set.
 
-Performance remained high when an entire breeding year was held out. This supports generalization across the three observed seasons, but only three years were available. The check does not establish performance in other colonies or later seasons, and it allows training on years later than the held-out year, so it is not a forward-in-time evaluation.
+As shown in @tbl-year-validation, performance remained high when an entire breeding year was held out. This supports generalization across the three observed seasons, but only three years were available. The check does not establish performance in other colonies or later seasons, and it allows training on years later than the held-out year, so it is not a forward-in-time evaluation.
 
 ## Discussion
 
-The measurements do answer the question in this sample. A penguin with a long, shallow bill, a long flipper, and a high body mass is classified as Gentoo. Between the two smaller species, a longer bill points to Chinstrap and a shorter bill points to Adelie. That reading matches the training means in Table 1 and the separation in Figures 2 and 3, and it is the pattern we expected from the way these species are usually described.
+The measurements do answer the question in this sample. A penguin with a long, shallow bill, a long flipper, and a high body mass is classified as Gentoo. Between the two smaller species, a longer bill points to Chinstrap and a shorter bill points to Adelie. That reading matches the training means in	@tbl-training-summary and the separation in @fig-bill-measurements and @fig-flipper-mass, and it is the pattern we expected from the way these species are usually described.
 
-These scores are also well above a simple comparison chosen from the training set. Adelie is the most common species there, so the comparison predicts Adelie for every bird. On the cleaned test set that rule is right for 37 of 85 birds, an accuracy of about 0.44. Every Chinstrap Penguin and every Gentoo Penguin is counted as wrong, so its macro-F1 is about 0.20. The fitted model's accuracy and macro-F1 of 1.00 are substantially higher. The comparison was scored once on the test set and was not used to choose C.
+These scores are also well above a simple comparison chosen from the training set. `{python} majority_species` is the most common species there, so the comparison predicts `{python} majority_species` for every bird. On the cleaned test set that rule is right for `{python} baseline_correct` of `{python} n_test` birds, an accuracy of about `{python} f"{baseline_accuracy:.2f}"`. All other species are counted as wrong, so its macro-F1 is about `{python} f"{baseline_macro_f1:.2f}"`. The fitted model's accuracy of `{python} test_acc` and macro-F1 of `{python} test_f1` are substantially higher. The comparison was scored once on the test set and was not used to choose C.
 
-We expected high accuracy, but not a perfect test set. Gorman, Williams, and Fraser (2014) documented size differences among these species, and the curated table is widely used in teaching precisely because the classes are easy to see. The perfect test result should be kept in proportion. The cleaned test set has only 85 birds, and cross-validation inside the training set still made a few mistakes: the selected model's mean macro-F1 there was 0.986, not 1. A new sample from the same measurement protocol could land in that remaining overlap, particularly between Adelie and Chinstrap Penguins of similar mass.
+We expected high accuracy, but not a perfect test set. @gorman2014 documented size differences among these species, and the curated table is widely used in teaching precisely because the classes are easy to see. The perfect test result should be kept in proportion. The cleaned test set has only `{python} n_test` birds, and cross-validation inside the training set still made a few mistakes: the selected model's mean macro-F1 there was `{python} best_cv_f1`, not 1. A new sample from the same measurement protocol could land in that remaining overlap, particularly between Adelie and Chinstrap Penguins of similar mass.
 
-Several assumptions limit how far the finding travels. Logistic regression treats the log-odds of each species as a linear function of the standardized measurements. Figures 2 and 3 look compatible with that, but a linear boundary is still a modelling choice. Birds that share a colony and a breeding season are not independent observations, so the effective sample is smaller than 342 measured birds. Dropping the two birds with no measurements assumes that the reason those values are missing is unrelated to species. Sex was left out even though males and females of the same species differ in size (Gorman, Williams, and Fraser 2014); some of the spread inside each cloud in Figures 2 and 3 is sexual dimorphism rather than species. The data cover three islands near Palmer Station and the seasons 2007, 2008, and 2009 only.
+Several assumptions limit how far the finding travels. Logistic regression treats the log-odds of each species as a linear function of the standardized measurements. @fig-bill-measurements and @fig-flipper-mass look compatible with that, but a linear boundary is still a modelling choice. Birds that share a colony and a breeding season are not independent observations, so the effective sample is smaller than `{python} n_measured` measured birds. Dropping the `{python} n_missing_measurements` birds with missing measurements assumes that the reason those values are missing is unrelated to species. Sex was left out even though males and females of the same species differ in size [@gorman2014]; some of the spread inside each cloud in @fig-bill-measurements and @fig-flipper-mass is sexual dimorphism rather than species. The data cover three islands near Palmer Station and the seasons 2007, 2008, and 2009 only.
 
 The practical impact is therefore modest. The analysis shows that a scripted pipeline can download the original file, keep the test birds out of every modelling choice, and recover the species labels from four measurements. It does not justify using the fitted model to identify penguins in another region, and it does not replace a field observer. A useful next question is whether sex, once the training set has been used to decide how to handle the missing values, reduces the few mistakes that cross-validation still finds. A harder test is a later Palmer season, or another colony, that was not part of this file.
 
 ## References
 
-Gorman, K. B., T. D. Williams, and W. R. Fraser. 2014. "Ecological Sexual Dimorphism and Environmental Variability within a Community of Antarctic Penguins (Genus Pygoscelis)." *PLoS ONE* 9 (3): e90081. https://doi.org/10.1371/journal.pone.0090081.
-
-Horst, A. M., A. P. Hill, and K. B. Gorman. 2020. *palmerpenguins: Palmer Archipelago (Antarctica) Penguin Data*. R package version 0.1.0. https://doi.org/10.5281/zenodo.3960218.
-
-James, G., D. Witten, T. Hastie, and R. Tibshirani. 2021. *An Introduction to Statistical Learning, with Applications in R*. 2nd ed. New York: Springer. https://www.statlearning.com/.
-
-Pedregosa, F., G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, M. Blondel, P. Prettenhofer, R. Weiss, V. Dubourg, J. Vanderplas, A. Passos, D. Cournapeau, M. Brucher, M. Perrot, and E. Duchesnay. 2011. "Scikit-learn: Machine Learning in Python." *Journal of Machine Learning Research* 12: 2825–2830. https://jmlr.org/papers/v12/pedregosa11a.html.
+::: {#refs}
+:::
