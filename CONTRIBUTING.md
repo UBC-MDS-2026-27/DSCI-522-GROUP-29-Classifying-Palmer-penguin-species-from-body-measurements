@@ -1,3 +1,4 @@
+
 # Contributing
 
 This describes how to propose a change to the Palmer penguin species project.
@@ -16,6 +17,8 @@ Before you make a substantial pull request, open an issue and make sure someone 
 For a feature, describe the feature, its benefit, and how it differs from the current project.
 
 For a bug, describe the current behaviour, why it is a problem, and the behaviour you expect.
+
+Before contributing, make sure you have downloaded the repository, set up the development environment, and successfully run the existing project. This ensures that you can identify whether any problems were introduced by your changes.
 
 ## Setting up the project
 
@@ -85,6 +88,18 @@ To render the report without opening Positron:
 docker compose run --rm analysis-env uv run quarto render analysis/penguin-species-classification.qmd
 ```
 
+## Coding style
+
+To keep the project consistent and easy to maintain, contributors should follow these guidelines:
+
+- Write clear, readable, and well-organized code.
+- Follow the Python PEP 8 style guidelines when writing Python code.
+- Use descriptive variable and function names.
+- Add comments when necessary to explain complex or non-obvious code.
+- Keep changes focused on the issue or feature being addressed.
+- Maintain the existing structure and formatting of the Quarto report.
+- Edit source files rather than generated or rendered files.
+
 ## Adding or updating a package
 
 On a new branch, add the package with `uv add`, which pins the version in `pyproject.toml` and updates `uv.lock`. Commit `pyproject.toml` and `uv.lock` together and push them. GitHub Actions publishes a new image and commits the new `sha-` tag to `docker-compose.yml` on that branch. When the workflow finishes, run:
@@ -106,11 +121,21 @@ cp analysis/penguin-species-classification.html docs/index.html
 
 ## Pull request process
 
-- A person opens every issue. A person reviews and merges every pull request.
-- Create a branch from an up-to-date `main`. Do not commit directly to `main`.
-- Give the branch a name that describes the work.
-- Open a pull request into `main`, describe what changed and why, and link the issue, for example `Closes #12`.
-- At least one other team member reviews and approves the pull request before it is merged.
+All contributions must be submitted through pull requests. Follow these steps:
+
+1. Make sure your local `main` branch is up to date before starting work.
+2. Create a new branch from `main` for each contribution. Do not commit directly to `main` or push changes directly to it.
+3. Give the branch a descriptive name that explains the work, such as `fix-readme-typo` or `add-eda-figure`.
+4. Make your changes on the new branch. Keep each branch focused on one issue or feature.
+5. Test your changes before submitting a pull request. Run the project and render the Quarto report to make sure the analysis runs successfully from beginning to end. Check that your changes do not introduce errors or unintended changes to the report.
+6. Commit your changes with clear and descriptive commit messages.
+7. Push your branch to GitHub and open a pull request into `main`.
+8. In the pull request description, explain what changed and why. Include a link to the related issue, for example `Closes #12`.
+9. At least one other team member must review and approve the pull request before it is merged. The reviewer should check that the code works, follows the project guidelines, and addresses the issue.
+10. Address any feedback from the reviewer and make the requested changes before merging.
+11. The reviewer, not the author, merges the approved pull request into `main`.
+
+Direct pushes to `main` should be prevented using GitHub branch protection rules. The repository maintainers should configure the `main` branch to require pull requests and at least one approving review before changes can be merged. Force pushes and branch deletion should also be restricted.
 
 ## Code of Conduct
 
@@ -122,4 +147,6 @@ You are responsible for any code you submit to this repository, whether you wrot
 
 An AI agent may not open, review, or merge a pull request. A person checks any generated code and opens the pull request.
 
-This document was adapted from the [dplyr contributing guidelines](https://github.com/tidyverse/dplyr/blob/main/.github/CONTRIBUTING.md) and [earthaccess's AI policy](https://earthaccess.readthedocs.io/en/latest/contributor/ai-policy/).
+## Attribution
+
+This document was adapted from the [dplyr contributing guidelines](https://github.com/tidyverse/dplyr/blob/main/.github/CONTRIBUTING.md), the [DSCI 522 project template contributing guidelines](https://github.com/UBC-MDS/DSCI_522_project-template-breast-cancer-predictor/blob/0.0.1/CONTRIBUTING.md), and [earthaccess's AI policy](https://earthaccess.readthedocs.io/en/latest/contributor/ai-policy/).
