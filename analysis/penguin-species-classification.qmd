@@ -14,9 +14,27 @@ execute:
 jupyter: python3
 ---
 
+```{python}
+# calculate counts to be used in the text.
+
+import pandas as pd
+
+training_summary = pd.read_csv("../results/training_summary.csv")
+cv_scores = pd.read_csv("../results/cv_scores.csv")
+test_metrics = pd.read_csv("../results/test_metrics.csv")
+test_df = pd.read_csv("../data/processed/penguins_test.csv")
+
+n_train = int(training_summary["Birds"].sum())
+n_test = len(test_df)
+test_acc = f"{test_metrics.loc[test_metrics['Metric'] == 'Accuracy', 'Value'].iloc[0]:.2f}"
+test_f1 = f"{test_metrics.loc[test_metrics['Metric'] == 'Macro-F1', 'Value'].iloc[0]:.2f}"
+best_cv_f1 = f"{cv_scores['Mean macro-F1'].max():.3f}"
+```
+
+
 ## Summary
 
-We asked whether bill length, bill depth, flipper length, and body mass can identify an adult penguin from the Palmer Archipelago as Adelie, Chinstrap, or Gentoo. Multinomial logistic regression, fit only on a training set of 257 birds, classified all 85 held-out test birds correctly, so both accuracy and macro-F1 were 1.00. Gentoo Penguins are heavier, with longer flippers and shallower bills. Chinstrap Penguins have longer bills than Adelie Penguins of about the same weight. The main limitation is that these three species are unusually easy to separate with these measurements: five-fold cross-validation on the training set had a mean macro-F1 of 0.986 rather than 1, and the data come from one Antarctic archipelago over three breeding seasons.
+We asked whether bill length, bill depth, flipper length, and body mass can identify an adult penguin from the Palmer Archipelago as Adelie, Chinstrap, or Gentoo. Multinomial logistic regression, fit only on a training set of `{python} n_train` birds, classified all `{python} n_test` held-out test birds correctly, so we have an accuracy of `{python} test_acc` and a macro-F1 of `{python} test_f1`. Gentoo Penguins are heavier, with longer flippers and shallower bills. Chinstrap Penguins have longer bills than Adelie Penguins of about the same weight. The main limitation is that these three species are unusually easy to separate with these measurements: five-fold cross-validation on the training set had a mean macro-F1 of `{python} best_cv_f1` rather than 1, and the data come from one Antarctic archipelago over three breeding seasons.
 
 ## Introduction
 
