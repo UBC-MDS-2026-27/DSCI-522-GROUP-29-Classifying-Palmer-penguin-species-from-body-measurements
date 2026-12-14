@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, LeaveOneGroupOut
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -121,6 +121,53 @@ def main(training_data, test_data, results_to, model_to, seed):
     fig.tight_layout()
     fig.savefig(out_dir / "model_coefficients.png")
     plt.close(fig)
+    year_results = []
+    outer_cv = LeaveOneGroupOut()
+
+    for fit_idx, valid_idx in outer_cv.split(
+        train_fit[FEATURES],
+        train_fit[TARGET],
+        groups=train_fit["year"],
+    ):
+        fold_train = train_fit.iloc[fit_idx]
+        fold_valid = train_fit.iloc[valid_idx]
+
+        year_search = GridSearchCV(
+            pipeline,
+            param_grid={"model__C": [0.01, 0.1, 1.0, 10.0, 100.0]},
+            scoring="f1_macro",
+            cv=LeaveOneGroupOut(),
+            error_score="raise",
+        )
+        year_search.fit(
+            fold_train[FEATURES],
+            fold_train[TARGET],
+            groups=fold_train["year"],
+        )
+        year_predicted = year_search.predict(fold_valid[FEATURES])
+
+        year_results.append(
+            {
+                "Held-out year": int(fold_valid["year"].iloc[0]),
+                "Training birds": len(fold_train),
+                "Validation birds": len(fold_valid),
+                "Selected C": year_search.best_params_["model__C"],
+                "Accuracy": accuracy_score(
+                    fold_valid[TARGET], year_predicted
+                ),
+                "Macro-F1": f1_score(
+                    fold_valid[TARGET],
+                    year_predicted,
+                    labels=SPECIES_ORDER,
+                    average="macro",
+                    zero_division=0,
+                ),
+            }
+        )
+
+    pd.DataFrame(year_results).to_csv(
+        out_dir / "year_validation.csv", index=False
+    )
 
     # Save fitted model
     with open(model_path, "wb") as f:
