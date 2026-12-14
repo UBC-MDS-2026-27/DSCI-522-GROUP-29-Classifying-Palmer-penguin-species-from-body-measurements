@@ -2257,7 +2257,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 <p>The test set was created before any of these choices were inspected. We held out 25 percent of the 344 rows, stratified by species, with random seed 522. Missingness was inspected on the training rows only.</p>
 <p>One training bird is missing all four measurements. That is too little information to support an imputation model, and a bird with no measurements cannot be classified from those measurements. We therefore drop any row with a missing measurement. The same rule is applied to the test set. Sex is also missing for some training birds, but sex is not a predictor, so those rows stay. The cleaned tables are written to <code>data/processed/</code>.</p>
 <p>Exploratory summaries and figures below use the cleaned training set only. The test set is not plotted and is not used to choose C. The report reads the CSV and PNG files written by the scripts. It does not download the data, fit the model, or draw the figures itself.</p>
-<div id="751236bf" class="cell" data-execution_count="2">
+<div id="7ccc69a6" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display" data-execution_count="2">
 <div>
 
@@ -2331,7 +2331,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 </div>
 <p><strong>Figure 3.</strong> Flipper length and body mass in the training set. Gentoo Penguins are heavier and have longer flippers. Adelie and Chinstrap Penguins overlap on both axes.</p>
 <p>The classifier is a pipeline: standardize the four measurements, then fit an L2-penalized multinomial logistic regression. Cross-validation refits both steps inside every training fold, so the held-out fold does not contribute to the means and standard deviations used to standardize it. After C is selected, the pipeline is refit on the whole cleaned training set and applied once to the cleaned test set.</p>
-<div id="d5a97003" class="cell" data-execution_count="3">
+<div id="0bc83155" class="cell" data-execution_count="3">
 <div class="cell-output cell-output-display" data-execution_count="3">
 <div>
 
@@ -2387,7 +2387,7 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 <section id="results" class="level2">
 <h2 class="anchored" data-anchor-id="results">Results</h2>
 <p>The cross-validation in Table 2 selects C = 100, with a mean macro-F1 of 0.986. Values from 1 to 100 are close to one another. C = 0.01 is worse, so a very strong penalty removes useful differences among the measurements. Table 1 and Figures 2 and 3 show what those differences are. In the training set, Gentoo Penguins average about 5106 g and have flippers about 217 mm long, compared with about 3700 g and flippers near 190 to 196 mm for the other two species. Their bills are also shallower, about 15.0 mm against about 18.4 mm. Adelie and Chinstrap Penguins have similar bill depth and body mass, but Chinstrap bills are longer, about 48.9 mm against about 38.8 mm for Adelie.</p>
-<div id="bb7cfce3" class="cell" data-execution_count="4">
+<div id="b1dc877d" class="cell" data-execution_count="4">
 <div class="cell-output cell-output-display" data-execution_count="4">
 <div>
 
@@ -2445,6 +2445,60 @@ var requirejs,require,define;(function(global,setTimeout){var req,s,head,baseEle
 </div>
 <p><strong>Figure 5.</strong> Coefficients from the selected multinomial logistic regression, fitted on the cleaned training set. Each coefficient corresponds to a one-standard-deviation increase in a measurement, holding the other measurements fixed.</p>
 <p>Bill length shows the largest coefficient contrast between Adelie and Chinstrap: longer bills favour Chinstrap over Adelie. Shallower bills and longer flippers favour Gentoo over both other species. These patterns describe the fitted model’s conditional associations, rather than causal effects. For a comparison between two species, the difference between their coefficients gives the change in log-odds per standard deviation. Because the measurements are correlated and the model is regularized, coefficient magnitudes should not be treated as a definitive ranking of feature importance.</p>
+<p>As a supplementary check, we performed nested leave-one-year-out validation using only the cleaned training set. Each outer split held out one breeding year. Within the other two years, leave-one-year-out validation selected C, with scaling fitted separately inside each fold. The selected pipeline was then refitted on those two years and evaluated on the held-out year. The existing test set was not used in this check.</p>
+<div id="dc154f54" class="cell" data-execution_count="5">
+<div class="cell-output cell-output-display" data-execution_count="5">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Held-out year</th>
+<th data-quarto-table-cell-role="th">Training birds</th>
+<th data-quarto-table-cell-role="th">Validation birds</th>
+<th data-quarto-table-cell-role="th">Selected C</th>
+<th data-quarto-table-cell-role="th">Accuracy</th>
+<th data-quarto-table-cell-role="th">Macro-F1</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>2007</td>
+<td>176</td>
+<td>81</td>
+<td>100.0</td>
+<td>0.975</td>
+<td>0.971</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>2008</td>
+<td>168</td>
+<td>89</td>
+<td>10.0</td>
+<td>0.978</td>
+<td>0.971</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>2009</td>
+<td>170</td>
+<td>87</td>
+<td>1.0</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><strong>Table 4.</strong> Supplementary nested leave-one-year-out validation on the cleaned training set.</p>
+<p>Performance remained high when an entire breeding year was held out. This supports generalization across the three observed seasons, but only three years were available. The check does not establish performance in other colonies or later seasons, and it allows training on years later than the held-out year, so it is not a forward-in-time evaluation.</p>
 </section>
 <section id="discussion" class="level2">
 <h2 class="anchored" data-anchor-id="discussion">Discussion</h2>
