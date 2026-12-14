@@ -62,7 +62,7 @@ docker compose run --rm analysis-env make all
 
 ### 5. Run the tests
 
-The tests check cleaning, training summaries, accuracy intervals, classification metrics, and coefficient tables. Run them from the repository root:
+The tests check the training-summary function used by `scripts/eda.py`. Run them from the repository root:
 
 ```bash
 docker compose run --rm analysis-env uv run python -m pytest
@@ -96,18 +96,3 @@ Cursor also drafted these container instructions for the README and CONTRIBUTING
 ## Acknowledgements
 
 The data were collected by Kristen Gorman and the Palmer Station Long Term Ecological Research program, and distributed in a simplified form through palmerpenguins by Allison Horst, Alison Hill, and Kristen Gorman.
-
-### Tested evaluation functions
-
-The model script uses three small functions in `src/`:
-
-- `accuracy_interval.py` calculates the Wilson interval from the number of
-  correct predictions and the total number of birds. It also handles a perfect
-  score without treating it as certain performance on new birds.
-- `classification_metrics.py` calculates accuracy and macro-F1 from observed
-  and predicted species labels. Labels are paired by position.
-- `coefficient_table.py` puts a fitted multiclass model's coefficients into a
-  table with the correct measurement and species labels.
-
-Each of these three functions has tests for two normal cases, an edge case,
-and invalid input. Use the test command above to run them with the existing tests.
